@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {crossPairIndex,crossPairJobs} from './cross-analysis.js';
-import {saveCrossSession,loadCrossSession,restoreCrossMatrix,crossGTReference,sameCrossGT,crossSessionFrame} from './cross-session.js';
-import {legacyLeveledComparisonFrame,leveledComparisonFrame} from './correspondence-leveling.js';
+import {crossPairIndex,crossPairJobs} from './src/cross-analysis.js';
+import {saveCrossSession,loadCrossSession,restoreCrossMatrix,crossGTReference,sameCrossGT,crossSessionFrame} from './src/cross-session.js';
+import {legacyLeveledComparisonFrame,leveledComparisonFrame} from './src/correspondence-leveling.js';
 
 const catalog=Array.from({length:17},(_,i)=>({file:i+'.bin',name:'Scan '+i,shortName:'S'+i,count:100,bounds:[[0,0,0],[1,2,3]]}));
 const size=catalog.length*(catalog.length-1)/2;

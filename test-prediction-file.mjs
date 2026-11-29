@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {predictionChunks,savePredictionFile,readPredictionFile,predictionFingerprint} from './prediction-file.js';
+import {predictionChunks,savePredictionFile,readPredictionFile,predictionFingerprint} from './src/prediction-file.js';
 const header={aCount:2,bCount:5000,count:10000,context:{fragments:['A','B'],width:10},identity:'fixture',threshold:.7,sourceKind:'local-graph'};
 let calls=0,parts=[];for await(const part of predictionChunks(header,i=>{calls++;return i===33?NaN:(i%101)/100;}))parts.push(part);
 assert.equal(calls,10000);assert(parts.every(p=>p.length<150000));

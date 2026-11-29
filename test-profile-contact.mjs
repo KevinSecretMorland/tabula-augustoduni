@@ -1,6 +1,6 @@
-import assert from 'node:assert/strict';import {mechanicalContact} from './mechanical-contact.js';
-import {measureProfilePlacements} from './profile-contact.js';
-import {patchTraversalLinks} from './patch-traversal-preview.js';
+import assert from 'node:assert/strict';import {mechanicalContact} from './src/mechanical-contact.js';
+import {measureProfilePlacements} from './src/profile-contact.js';
+import {patchTraversalLinks} from './src/patch-traversal-preview.js';
 function shape(count,side,wrong=false,layers=3){const points=[];for(let z=0;z<layers;z++)for(let i=0;i<count;i++){const x=-2+4*i/(count-1),y=wrong?.25*Math.cos(x*4):.12*x*x+.2*Math.sin(x*2),dy=wrong?-Math.sin(4*x):.24*x+.4*Math.cos(2*x),n=Math.hypot(dy,1);points.push([x,y,z*.05,-side*dy/n,side/n,z]);}return {points,center:[0,1,2].map(d=>points.reduce((s,p)=>s+p[d]/points.length,0)),normal:[0,side]};}
 const a=shape(201,1),good=mechanicalContact(a,shape(57,-1),.05),bad=mechanicalContact(a,shape(57,-1,true),.05);assert(good.score>95);assert(good.score>bad.score+25);assert(good.contact>95);assert(good.rms<.01);
 const denser=mechanicalContact(a,shape(401,-1),.05);assert(Math.abs(good.score-denser.score)<1);

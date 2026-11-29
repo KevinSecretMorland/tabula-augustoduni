@@ -59,9 +59,11 @@ The desktop version uses Swift and WebKit for its interface, C++ for some numeri
 
 ## Code and tests
 
-- `app.js` and `cloud-viewer.js` run the 3D workspace, slice controls, and point-cloud viewer.
-- `correspondence-analysis.js`, `neighborhood-blocks.js`, and `cross-analysis.js` handle patches and matching.
-- `icp-analysis.js` and `gt-*.js` handle registration and ground truth.
+The JavaScript application modules are grouped under [`src/`](src/).
+
+- `src/app.js` and `src/cloud-viewer.js` run the 3D workspace, slice controls, and point-cloud viewer.
+- `src/correspondence-analysis.js`, `src/neighborhood-blocks.js`, and `src/cross-analysis.js` handle patches and matching.
+- `src/icp-analysis.js` and `src/gt-*.js` handle registration and ground truth.
 - `macos/` contains the desktop application and native compute engines.
 - `tools/` contains the demo generator and the figure script. The figure script requires NumPy and Matplotlib.
 

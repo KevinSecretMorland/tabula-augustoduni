@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {analyzeAssemblies,assemblyScoreMethod,analyzePatchCandidates,calibrationContacts,confidenceWeights,distinctPatchCandidates,similarPlacement,predictedProbability} from './confidence-analysis.js';
-import {calibrationReport} from './confidence-gt.js';
-import {mergeReferences,loadReferenceCollection,saveReferenceCollection} from './confidence-reference.js';
+import {analyzeAssemblies,assemblyScoreMethod,analyzePatchCandidates,calibrationContacts,confidenceWeights,distinctPatchCandidates,similarPlacement,predictedProbability} from './src/confidence-analysis.js';
+import {calibrationReport} from './src/confidence-gt.js';
+import {mergeReferences,loadReferenceCollection,saveReferenceCollection} from './src/confidence-reference.js';
 
 const pose=(x=0,angle=0)=>({rotationZ:angle,translation:[x,0,0]});
 const key=(a,b)=>a+'|'+b;

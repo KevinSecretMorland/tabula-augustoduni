@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {levelingTransform} from './gt-leveling.js';
-import {transform} from './icp-analysis.js';
+import {levelingTransform} from './src/gt-leveling.js';
+import {transform} from './src/icp-analysis.js';
 const raw=[];for(let x=-4;x<=4;x++)for(let y=-3;y<=3;y++)raw.push(x,y,.2*x-.3*y+7);
 const fit=levelingTransform(raw,2),points=Array.from({length:raw.length/3},(_,i)=>transform(raw.slice(i*3,i*3+3),fit.matrix));
 for(const p of points)assert(Math.abs(p[2]-2)<1e-10);

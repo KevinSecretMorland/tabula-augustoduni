@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from './vendor/three.module.js';
-import {icp,identity,transform} from './icp-analysis.js';
-const code=readFileSync(new URL('./icp-panel.js',import.meta.url),'utf8');
+import {icp,identity,transform} from './src/icp-analysis.js';
+const code=readFileSync(new URL('./src/icp-panel.js',import.meta.url),'utf8');
 const worldCode=code.slice(code.indexOf('const world=f=>'),code.indexOf(';const save='));
 const applyStart=code.indexOf('const cloud=groups[1].children.find',code.indexOf('result=await icp'));
 const applyCode=code.slice(applyStart,code.indexOf('updateHighlights();',applyStart));

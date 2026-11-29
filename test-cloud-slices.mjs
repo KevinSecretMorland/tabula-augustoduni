@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import {partition} from './cloud-slices.js';
+import {partition} from './src/cloud-slices.js';
 const b=partition(new Float64Array([0,0,0,0,0,1,0,0,2,0,0,3,0,0,4]),2,4);
 assert.deepEqual([...b.ids],[0,1,2,3,3]);assert.equal([...b.counts].reduce((a,b)=>a+b,0),5);
 assert.deepEqual([...partition(new Float64Array([1,1,1,1,1,1]),2,12).ids],[0,0]);
 console.log('Coupes : limites, maximum, points identiques et conservation OK');
-const {partitionLogicalMax}=await import('./cloud-slices.js');
+const {partitionLogicalMax}=await import('./src/cloud-slices.js');
 const pts=new Float64Array([0,0,0,0,0,.047,0,0,.094,0,0,.141,0,0,.188]);
 const logical=partitionLogicalMax(pts,2,.047);assert.equal(logical.counts.length,4);assert(Math.abs(logical.step-.047)<1e-12);assert.equal([...logical.counts].reduce((a,b)=>a+b,0),5);
 assert.equal(partitionLogicalMax(pts,2,.05).counts.length,3);
@@ -12,8 +12,8 @@ assert.equal(partitionLogicalMax(new Float64Array([1,1,1,1,1,1]),2,.047).counts.
 assert.throws(()=>partitionLogicalMax(pts,2,0));
 const many=Float64Array.from({length:400*3},(_,i)=>i%3===2?Math.floor(i/3)*.047:0);assert.equal(partitionLogicalMax(many,2,.047).counts.length,399);
 console.log('Max logique : pas estimé, arrondi, conservation, invalides et plus de 256 coupes OK');
-const {scanSliceSpacing}=await import('./cloud-slices.js');
+const {scanSliceSpacing}=await import('./src/cloud-slices.js');
 const scan=Float64Array.from(Array.from({length:100},(_,i)=>[0,0,i*.054]).flat());assert(scanSliceSpacing(scan,2,.048).spacing>=.054-1e-12);assert.equal(scanSliceSpacing(new Float64Array([0,0,0]),2,.048).measured,false);const corrected=partitionLogicalMax(scan,2,scanSliceSpacing(scan,2,.048).spacing);assert.equal(corrected.counts.reduce((a,b)=>a+b),100);
 console.log('Pas local : correction des bandes trop fines, repli et conservation OK');
-const {automaticSliceSpacing}=await import('./cloud-slices.js');for(const scale of [.001,1,1000]){const data=Float64Array.from(Array.from({length:100},(_,i)=>[0,0,i*.054*scale]).flat());assert(Math.abs(automaticSliceSpacing(data,2).spacing/(.054*scale)-1)<1e-10);}assert(automaticSliceSpacing(new Float64Array([1,2,3,1,2,3]),2).spacing>0);
+const {automaticSliceSpacing}=await import('./src/cloud-slices.js');for(const scale of [.001,1,1000]){const data=Float64Array.from(Array.from({length:100},(_,i)=>[0,0,i*.054*scale]).flat());assert(Math.abs(automaticSliceSpacing(data,2).spacing/(.054*scale)-1)<1e-10);}assert(automaticSliceSpacing(new Float64Array([1,2,3,1,2,3]),2).spacing>0);
 console.log('Max sans saisie : échelle automatique, unités et axe constant OK');

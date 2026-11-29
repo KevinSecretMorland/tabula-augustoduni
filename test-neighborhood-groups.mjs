@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {groupSimilarZones,pointJaccard} from './neighborhood-groups.js';
-import {blockPointIndices} from './neighborhood-blocks.js';
-import {orderZones} from './neighborhood-order.js';
+import {groupSimilarZones,pointJaccard} from './src/neighborhood-groups.js';
+import {blockPointIndices} from './src/neighborhood-blocks.js';
+import {orderZones} from './src/neighborhood-order.js';
 const raw=Float64Array.from(Array.from({length:42},(_,i)=>[Math.cos(i*.07),Math.sin(i*.07),0]).flat()),sets=[0,1].map(()=>Array.from({length:40},(_,id)=>({id,anchor:id,layer:0,step:0,indices:[id,id+1]})));
 const block=(id,first,count,quality=.9,shift=0,direction=1)=>{const pairs=Array.from({length:count},(_,i)=>({a:first+i,b:first+i+shift,quality}));return {zoneId:id,pairs,direction,layers:[0,0],possible:count*2,supported:(count-1)*2,continuity:(count-1)/count,meanQuality:quality,score:100*(count-1)/count*quality};};
 const a=block(1,0,8,.95),b=block(2,1,8,.9),c=block(3,2,8,.85),d=block(4,25,8,.9),original=JSON.stringify([a,b,c,d]);

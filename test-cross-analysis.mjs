@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {crossCatalog,crossPairIndex,crossPairJobs,createCrossEngine} from './cross-analysis.js';
-import {leveledComparisonFrame} from './correspondence-leveling.js';
+import {crossCatalog,crossPairIndex,crossPairJobs,createCrossEngine} from './src/cross-analysis.js';
+import {leveledComparisonFrame} from './src/correspondence-leveling.js';
 
 const rawVersion='DEMO-41-1_01-Jan-2020_ver1_XYZ+_newZ_nb_clean.mat';
 const alignedVersion='DEMO-41-1_01-Jan-2020_ver1__Align.mat';

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as THREE from './vendor/three.module.js';
-import {alignGTPairZ} from './gt-workshop-parameters.js';
+import {alignGTPairZ} from './src/gt-workshop-parameters.js';
 const models=[{state:{center:[1,2,10]}},{state:{center:[4,5,14]}}],groups=[new THREE.Group(),new THREE.Group()];
 groups[0].position.set(-20,4,87);groups[1].position.set(20,8,-43);groups.forEach(g=>g.rotation.set(.3,-.5,.4));
 const origin=alignGTPairZ(models,groups);assert.equal(origin,12);

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {SessionScores,saveSessionFile,loadSessionFile} from './session-file.js';
+import {SessionScores,saveSessionFile,loadSessionFile} from './src/session-file.js';
 
 const scores=new Float32Array(150000);
 for(let i=0;i<scores.length;i++)scores[i]=i%13?i/scores.length:NaN;

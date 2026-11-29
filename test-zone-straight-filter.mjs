@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {layerTransverseSpread} from './correspondence-analysis.js';
-import {createZoneStraightnessFilter,filterStraightZones,layerHasDominantStraightRun} from './zone-straight-filter.js';
+import {layerTransverseSpread} from './src/correspondence-analysis.js';
+import {createZoneStraightnessFilter,filterStraightZones,layerHasDominantStraightRun} from './src/zone-straight-filter.js';
 
 function profile(straightLayers,{tip=0,angle=0}={}){
  const coordinates=[],ids=[],patches=[[],[],[]];
