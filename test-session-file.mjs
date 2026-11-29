@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {SessionScores,saveSessionFile,loadSessionFile} from './session-file.js';
+
+const scores=new Float32Array(150000);
+for(let i=0;i<scores.length;i++)scores[i]=i%13?i/scores.length:NaN;
+const shared=new Float64Array([NaN,Infinity,-Infinity,.125]);
+const inference=new SessionScores(scores.length,i=>scores[i]);
+const zone={notes:'La tablette – caractère à quatre octets 🏛️',points:Array.from({length:93},(_,i)=>i*3)};
+const state={workshop:{positions:[[1,2,3]],rows:Array.from({length:130},(_,i)=>({...zone,i}))},
+ comparison:{prediction:inference,feature:shared,other:shared,zone,patches:new Int32Array([-1,1,4])}};
+const parts=[];let closed=false,aborted=false;
+const stream={async writeText(text){assert(Buffer.byteLength(text)<=262144);parts.push(text);},async close(){closed=true;},async abort(){aborted=true;}};
+await saveSessionFile(state,{stream});
+assert(closed&&!aborted);
+const serialized=new Blob(parts);
+assert.equal(JSON.parse(await serialized.text())[0].format,'tabula-session');
+const restored=await loadSessionFile(serialized);
+assert.equal(restored.comparison.feature,restored.comparison.other);
+assert.deepEqual(restored.comparison.feature,shared);
+assert.deepEqual(restored.comparison.prediction,scores);
+assert.deepEqual(restored.comparison.patches,state.comparison.patches);
+assert.deepEqual(restored.workshop,state.workshop);
+assert.deepEqual(restored.comparison.zone,zone);
+await assert.rejects(()=>loadSessionFile(serialized.slice(0,serialized.size-64)),/incomplet|JSON/);
+let closedArchive=false;
+await assert.rejects(()=>loadSessionFile({size:100,async readTextChunk(){throw Error('données indisponibles');},async close(){closedArchive=true;}}),/indisponibles/);
+assert(closedArchive);
+let failedAbort=false;
+await assert.rejects(()=>saveSessionFile(state,{stream:{async writeText(){throw Error('disque plein');},async abort(){failedAbort=true;}}}),/disque plein/);
+assert(failedAbort);
+console.log('Session : flux UTF-8 borné, scores et types identiques, tableaux partagés, fichier tronqué et échec disque vérifiés.');

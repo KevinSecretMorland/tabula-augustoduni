@@ -1,0 +1,2 @@
+import Foundation
+@main struct Driver {static func main(){let engine=NativeCompute();while let line=readLine(){do{let request=try JSONSerialization.jsonObject(with:Data(line.utf8)) as! [String:Any],result=try engine.handle(request),data=try JSONSerialization.data(withJSONObject:result,options:[.sortedKeys]);print(String(decoding:data,as:UTF8.self));fflush(stdout)}catch{let data=try! JSONSerialization.data(withJSONObject:["error":error.localizedDescription]);print(String(decoding:data,as:UTF8.self));fflush(stdout)}}}}

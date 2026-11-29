@@ -1,0 +1,4 @@
+export const defaultPrefs={cloudSize:2,pointColor:'#d1ad73',hue:0,saturation:.68,lightness:.58,background:'#141d20',panelColor:'#1b2427',panelOpacity:1,panelFont:13,showAxes:true,showGrid:true,showBase:true,showBox:false,showLabels:true,showSidebar:true};
+export const defaultLayout={parametersPanel:{x:0,y:0,w:4,h:24},scenePanel:{x:4,y:0,w:8,h:24}};
+export function readSetting(key,fallback){try{return {...fallback,...JSON.parse(localStorage.getItem(key)||'{}')};}catch{return structuredClone(fallback);}}
+export function validLayout(layout){const boxes=Object.keys(defaultLayout).map(k=>layout[k]);return boxes.every(b=>b&&['x','y','w','h'].every(k=>Number.isInteger(b[k]))&&b.x>=0&&b.y>=0&&b.w>=3&&b.h>=4&&b.x+b.w<=12&&b.y+b.h<=24)&&boxes.every((a,i)=>boxes.every((b,j)=>i===j||a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y));}

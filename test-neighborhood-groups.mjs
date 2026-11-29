@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {groupSimilarZones,pointJaccard} from './neighborhood-groups.js';
+import {blockPointIndices} from './neighborhood-blocks.js';
+import {orderZones} from './neighborhood-order.js';
+const raw=Float64Array.from(Array.from({length:42},(_,i)=>[Math.cos(i*.07),Math.sin(i*.07),0]).flat()),sets=[0,1].map(()=>Array.from({length:40},(_,id)=>({id,anchor:id,layer:0,step:0,indices:[id,id+1]})));
+const block=(id,first,count,quality=.9,shift=0,direction=1)=>{const pairs=Array.from({length:count},(_,i)=>({a:first+i,b:first+i+shift,quality}));return {zoneId:id,pairs,direction,layers:[0,0],possible:count*2,supported:(count-1)*2,continuity:(count-1)/count,meanQuality:quality,score:100*(count-1)/count*quality};};
+const a=block(1,0,8,.95),b=block(2,1,8,.9),c=block(3,2,8,.85),d=block(4,25,8,.9),original=JSON.stringify([a,b,c,d]);
+assert.equal(pointJaccard([0,1,2,3],[1,2,3,4]),.6);
+const groups=await groupSimilarZones([c,d,b,a],sets,[raw,raw]);assert.equal(groups.length,3);const merged=groups.find(g=>g.memberZoneIds.includes(1));assert.deepEqual(merged.memberZoneIds,[1,2]);assert.equal(merged.pairs.length,9);assert.equal(merged.meanQuality,(8*.95+.9)/9);assert(Math.abs(merged.score-100*8/9*merged.meanQuality)<1e-10);assert(!merged.memberZoneIds.includes(3),'no chaining through member B');assert.equal(merged.minSimilarity,.8);assert.deepEqual(blockPointIndices(merged,sets),[Array.from({length:10},(_,i)=>i),Array.from({length:10},(_,i)=>i)]);assert.equal(JSON.stringify([a,b,c,d]),original,'source zones remain unchanged');
+const onlyOneSide=block(5,0,8,.9,20);assert.equal((await groupSimilarZones([a,onlyOneSide],sets,[raw,raw])).length,2,'both fragments must overlap');
+assert.equal((await groupSimilarZones([a,{...b,direction:-1}],sets,[raw,raw])).length,2,'different correspondence orientation stays separate');
+assert.equal((await groupSimilarZones([a,b],sets,[raw,raw],{threshold:.9})).length,2);
+const exact=await groupSimilarZones([a,{...a,zoneId:6}],sets,[raw,raw],{threshold:1});assert.equal(exact.length,1);assert.equal(exact[0].pairs.length,8);
+const prefixSets=[0,1].map(()=>[{id:0,anchor:0,layer:0,step:0,indices:[0,1,2,3,4]},{id:1,anchor:1,layer:0,step:0,indices:[1,2,3,4]}]);const small=id=>({zoneId:id+1,pairs:[{a:id,b:id,quality:1}],direction:1,layers:[0,0],score:100-id});assert.equal((await groupSimilarZones([small(0),small(1)],prefixSets,[raw,raw],{threshold:.8})).length,1,'80% inclusive boundary is not lost by the prefix filter');
+for(const order of ['score','positionA','positionB','layers','size','quality'])assert.equal(orderZones(groups,sets,[raw,raw],order).length,3);
+await assert.rejects(()=>groupSimilarZones([a],sets,[raw,raw],{threshold:0}),/recouvrement/);await assert.rejects(()=>groupSimilarZones([a],sets,[raw,raw],{cancelled:()=>true}),/annulé/);
+console.log('Regroupement : Jaccard sur les deux fragments, seuil inclusif, direction, absence de chaînage, paires/points uniques, score sans doublons, tri et zones d’origine conservées.');

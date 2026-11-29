@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {levelingTransform} from './gt-leveling.js';
+import {transform} from './icp-analysis.js';
+const raw=[];for(let x=-4;x<=4;x++)for(let y=-3;y<=3;y++)raw.push(x,y,.2*x-.3*y+7);
+const fit=levelingTransform(raw,2),points=Array.from({length:raw.length/3},(_,i)=>transform(raw.slice(i*3,i*3+3),fit.matrix));
+for(const p of points)assert(Math.abs(p[2]-2)<1e-10);
+const distance=(a,b)=>Math.hypot(...a.map((v,d)=>v-b[d]));assert(Math.abs(distance(points[0],points[20])-distance(raw.slice(0,3),raw.slice(60,63)))<1e-10);
+const flat=levelingTransform(points.flat(),2);assert(flat.angleDegrees<1e-6);
+assert.throws(()=>levelingTransform([0,0,0,1,1,1,2,2,2]),/indéterminé/);
+console.log('Mise à plat rigide : plan horizontal, hauteur commune, distances conservées, idempotence et dégénérescence vérifiées.');

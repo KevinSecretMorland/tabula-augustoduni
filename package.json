@@ -1,0 +1,9 @@
+{
+  "name": "tabula-augustoduni",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test-*.mjs",
+    "start": "python3 server.py"
+  }
+}

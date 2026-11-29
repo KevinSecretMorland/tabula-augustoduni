@@ -1,0 +1,67 @@
+.cross-page { background:#131b1e; color:#e4eeed; margin:0; height:100dvh; display:flex; flex-direction:column; overflow:hidden }
+.cross-header,.cross-toolbar,.cross-dialog-title { display:flex; align-items:center; justify-content:space-between; gap:.65rem 1rem; flex-wrap:wrap }
+.cross-header { height:auto; flex-shrink:0; padding:.7rem 1.2rem; border-bottom:1px solid #344549 }
+.cross-header h1,.cross-toolbar h2,.cross-dialog h2 { margin:0 }
+.cross-header h1 { font-size:clamp(1.35rem,2.3vw,2rem) }
+.cross-toolbar h2,.cross-dialog h2 { font-size:1.22rem }
+.cross-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem }
+#crossStatusBar { display:flex; flex-shrink:0; align-items:center; padding:.25rem 1.2rem; gap:.8rem; min-height:2.35rem; color:#b4c3c4 }
+.cross-progress-meter { flex:0 0 min(42vw,17rem); display:flex; flex-direction:column; gap:.15rem; padding:.25rem 0 }
+.cross-progress-meter progress { width:100%; accent-color:#76a994 }
+#crossProgressSummary { color:#d5e5db; font-size:.78rem; line-height:1.25; white-space:nowrap }
+#crossProgressSummary:empty { display:none }
+#crossStatus { margin:.2rem 0; font-size:.85rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.cross-page .cross-content { display:grid; grid-template-rows:minmax(150px,1fr) minmax(180px,1fr); grid-template-columns:minmax(0,1fr); width:auto; height:auto; flex:1; min-height:0; gap:.65rem; margin:0; padding:0 .9rem .7rem }
+.cross-scene,.cross-matrix { display:flex; flex-direction:column; min-height:0; min-width:0; border:1px solid #344549; border-radius:.55rem; background:#192327; overflow:hidden }
+.cross-toolbar { padding:.4rem .75rem; min-height:2.5rem }
+.cross-toolbar h2 { margin-right:auto }
+.cross-unit { color:#a6b9b9; font-size:.8em }
+.cross-page .cross-inline { display:flex; align-items:center; gap:.5rem; margin:0; font-size:.85rem }
+.cross-inline input { width:4.25rem }
+.cross-inline select { max-width:min(32vw,28rem) }
+.cross-scale { display:flex; align-items:center; gap:.35rem; font-size:.8rem; color:#c3cfce }
+.cross-scale i { width:5rem; height:.42rem; border-radius:1rem; background:linear-gradient(90deg,#a74040,#9a782f,#34784b) }
+#crossViewport { position:relative; background:#141d20; flex:1; min-height:0 }
+#crossViewport canvas { display:block; width:100%; height:100%; touch-action:none }
+#crossSceneStatus { position:absolute; z-index:1; top:.5rem; left:.75rem; right:.75rem; pointer-events:none; margin:0; color:#b5c4c5; font-size:.88rem; text-shadow:0 1px 4px #0b1516 }
+#crossMatrix { min-height:0; flex:1; overflow:auto; position:relative; background:#151e21; outline-offset:-2px; isolation:isolate }
+#crossMatrixBody { position:relative; }
+.cross-cell { position:absolute; margin:0; height:32px; min-height:0; padding:0 .42rem; box-sizing:border-box; width:94px; border:1px solid #2b3d41; border-radius:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font:600 .78rem system-ui; color:#f3f8f7; text-align:center; line-height:30px }
+.cross-axis { height:32px; padding:0 .55rem; color:#c8d8d9; background:#202e32; z-index:2 }
+.cross-source { text-align:left; width:220px }
+.cross-axis.cross-corner { z-index:3 }
+.cross-cell.cross-empty { color:#788c90; background:#1b2529 }
+.cross-cell.cross-selected { box-shadow:inset 0 0 0 2px #eacb8c }
+.cross-cell:is(:focus-visible,:hover) { outline:2px solid #f1d79b; outline-offset:-2px }
+#crossRankbar { justify-content:flex-start; color:#a6b9b9; font-size:.83rem }
+.cross-dialog { color:#e4eeed; background:#182226; border:1px solid #3b4b4e; border-radius:.65rem; width:min(760px,90vw); max-height:90dvh; overflow:auto; padding:1.1rem; box-sizing:border-box }
+.cross-dialog::backdrop { background:#0c1319b8 }
+.cross-dialog-title { margin-bottom:.8rem }
+.cross-dialog.detached-panel { padding:1.2rem }
+.cross-dialog form { margin:0 }
+.cross-dialog fieldset { margin:0 0 .8rem; border:1px solid #3b4b4e; border-radius:.5rem; padding:.6rem .8rem .8rem }
+.cross-dialog legend { color:#e1c58f; font-size:1rem; padding:0 .4rem }
+.cross-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:.65rem .8rem; align-items:end }
+.cross-fields label { display:flex; flex-direction:column; gap:.35rem; margin:0 }
+.cross-fields input:not([type=checkbox]),.cross-fields select { width:100%; box-sizing:border-box }
+.cross-fields input[type=checkbox] { width:auto }
+.cross-characteristics { display:flex; flex-wrap:wrap; grid-column:1 / -1; gap:.5rem 1rem }
+.cross-characteristics label { flex-direction:row; align-items:center }
+.cross-file { margin:.7rem 0; padding:.55rem; border-radius:.45rem; background:#111b1d }
+.cross-file p,.cross-help { color:#b5c4c5; font-size:.84rem; margin:.4rem 0 0 }
+.cross-help { margin:0 0 .75rem }
+#crossPriorities { margin:1rem 0 0 }
+.cross-patch-table { overflow:auto; max-height:65dvh }
+.cross-patch-table table { border-collapse:collapse; width:100% }
+.cross-patch-table :is(th,td) { padding:.6rem .65rem; border-bottom:1px solid #35464a; text-align:left; white-space:nowrap }
+.cross-patch-table tbody tr:focus-visible,.cross-patch-table tbody tr:hover { background:#263b3e; cursor:pointer }
+.cross-patch-table tr[aria-selected=true] { background:#344b47 }
+.cross-row-dot { display:inline-block; width:.7rem; height:.7rem; border-radius:50%; margin-right:.45rem }
+@media (max-width:650px) {
+ .cross-header button,.cross-toolbar button { padding:.3rem .45rem }
+ .cross-page .cross-content { padding-inline:.35rem; gap:.35rem }
+ .cross-scale i { width:2.8rem }
+}
+
+#crossSettingsError:empty{display:none}
+#crossSettingsError{color:#f5b2a3}

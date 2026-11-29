@@ -1,0 +1,3 @@
+export function patchCurvatures(patch){if(patch.curvatureMagnitudes)return patch.curvatureMagnitudes;const pieces=patch.pieces??[];const local=pieces.map(p=>p.curvatures.reduce((s,v)=>s+Math.abs(v),0)/p.curvatures.length),pratt=pieces.map(p=>Math.abs(p.fit.curvature));return patch.curvatureMagnitudes={local:Math.min(...local),pratt:Math.min(...pratt)};}
+export function passesCurvature(patch,localMinimum=0,patchMinimum=0){const values=patchCurvatures(patch);return values.local>=localMinimum&&values.pratt>=patchMinimum;}
+export function orderCorrespondences(pairs,order='patch',preferConsecutive=false){return [...pairs].sort((a,b)=>(preferConsecutive?Number(b.seriesLength>=2)-Number(a.seriesLength>=2):0)||(order==='score'?b.score-a.score:a.a.id-b.a.id)||a.rank-b.rank);}

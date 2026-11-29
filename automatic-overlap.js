@@ -1,0 +1,49 @@
+import {groupingPreparation,cachedZonePoints,groupingResults} from './grouping-cache.js';
+import {nativeOrFallback,hasNativeCompute} from './native-compute.js';
+import {groupSimilarZones,pointJaccard} from './neighborhood-groups.js';
+import {kdIndex} from './graph-learning.js';
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const eligible=s=>s.merged>0&&s.covered>=2&&s.spatialMean>=.5&&(s.groups>1||s.pointMean>=.9&&s.spatialMean>=.9);
+// The score ranks robust intervals. It is not a calibrated probability.
+export function selectAutomaticOverlap(summaries,count){
+ if(count<2||!Array.isArray(summaries)||summaries.length!==100)return {found:false,reason:'Au moins deux zones sont nécessaires.'};
+ const candidates=[];let first=0;
+ function candidate(low,high,exact,stability){let threshold=Math.round((low+high)/2),s=summaries[threshold-1];if(!eligible(s))return;const width=high-low+1,coverage=s.covered/count,cohesion=Math.sqrt(s.pointMean*s.spatialMean),balance=1-s.largest/count;if(exact&&s.pointMean>=1-1e-12&&s.spatialMean>=1-1e-12)threshold=high;else if(s.groups===1)threshold=Math.max(low,high-2);s=summaries[threshold-1];const score=(exact?width:.5*stability)*Math.sqrt(coverage)*cohesion*(.5+.5*balance);candidates.push({threshold,low,high,exact,stability,score,groups:s.groups,covered:s.covered,spatialMean:s.spatialMean,minSpatial:s.minSpatial,pointMean:s.pointMean});}
+ for(let i=1;i<=summaries.length;i++)if(i===summaries.length||!summaries[i].samePrevious){if(i-first>=5&&eligible(summaries[first]))candidate(first+1,i,true,1);first=i;}
+ if(!candidates.length)for(let middle=3;middle<=98;middle++){const window=summaries.slice(middle-3,middle+2);if(!window.every(eligible))continue;const agreement=Math.min(...window.slice(1).map(s=>s.agreement));if(agreement>=.95)candidate(middle-2,middle+2,false,agreement);}
+ if(!candidates.length)return {found:false,reason:'Aucun intervalle suffisamment stable avec un recouvrement spatial majoritaire. La valeur manuelle est conservée.'};
+ candidates.sort((a,b)=>b.score-a.score||b.threshold-a.threshold);return {found:true,...candidates[0],count,method:'spatial-stability-v1',summaries};
+}
+function fallbackGeometry(points){const list=points.map(p=>p.slice(0,3)),nearest=kdIndex(list),gaps=[],sampleCount=Math.min(512,list.length),lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(const p of list)for(let d=0;d<3;d++){lo[d]=Math.min(lo[d],p[d]);hi[d]=Math.max(hi[d],p[d]);}for(let i=0;i<sampleCount;i++){const id=Math.floor(i*list.length/sampleCount),hit=nearest(list[id],Math.min(8,list.length-1),id).find(p=>p.d>1e-20);if(hit)gaps.push(Math.sqrt(hit.d));}gaps.sort((a,b)=>a-b);const diagonal=Math.hypot(...hi.map((v,d)=>v-lo[d])),spacing=gaps.length?gaps[Math.floor(gaps.length/2)]:diagonal?diagonal/Math.cbrt(list.length):1,step=2*spacing,cells=[],occupied=new Map();for(const p of list){const key=p.map((v,d)=>Math.floor((v-lo[d])/step)).join('|');if(!occupied.has(key))occupied.set(key,occupied.size);cells.push(occupied.get(key));}return {cells,step,spacing,diagonal,occupied:occupied.size,points:list.length};}
+function sourcePoints(records,raws){
+ const ids=[0,1].map(f=>{const marks=new Uint8Array(raws[f].length/3);for(const r of records)for(const i of r.points[f]){if(i>=marks.length)throw Error('Indices des zones incompatibles avec le fragment.');marks[i]=1;}const list=[];for(let i=0;i<marks.length;i++)if(marks[i])list.push(i);return list;});
+ const points=ids.map((list,f)=>list.map(i=>[raws[f][i*3],raws[f][i*3+1],raws[f][i*3+2],i]));if(points.some(p=>!p.length))throw Error('Zones sans points source.');
+ return {ids,points};
+}
+async function spatialSupport(records,raws,{progress,cancelled},input=sourcePoints(records,raws)){const {ids,points}=input;
+ progress(0,1,'Résolution et étendue spatiale des deux fragments…');const native=await nativeOrFallback({op:'overlapGeometry',points},{cancelled,priority:100,progress:(n,t)=>progress(.15*n/Math.max(1,t),1,'Analyse géométrique des zones…')}),geometry=native??points.map(fallbackGeometry);
+ const mapping=geometry.map((g,f)=>{if(g.cells.length!==ids[f].length||!Number.isFinite(g.step)||g.step<=0)throw Error('Géométrie du recouvrement invalide.');const values=new Uint32Array(raws[f].length/3);for(let i=0;i<ids[f].length;i++){const cell=g.cells[i];if(!Number.isInteger(cell)||cell<0||cell>=g.occupied)throw Error('Cellule spatiale invalide.');values[ids[f][i]]=cell;}return values;});
+ const cells=records.map(r=>[0,1].map(f=>Array.from(new Set(Array.from(r.points[f],id=>mapping[f][id]))).sort((a,b)=>a-b)));
+ return {cells,info:geometry.map(({cells,...info})=>info)};
+}
+function adjustedRand(a,b){const n=a.length;if(n<2)return 1;const choose=x=>x*(x-1)/2,A=new Map(),B=new Map(),both=new Map();for(let i=0;i<n;i++){A.set(a[i],(A.get(a[i])??0)+1);B.set(b[i],(B.get(b[i])??0)+1);const key=`${a[i]}|${b[i]}`;both.set(key,(both.get(key)??0)+1);}const sum=map=>[...map.values()].reduce((s,v)=>s+choose(v),0),sa=sum(A),sb=sum(B),expected=sa*sb/choose(n),denominator=(sa+sb)/2-expected;return Math.abs(denominator)<1e-12?a.every((v,i)=>v===b[i])?1:0:(sum(both)-expected)/denominator;}
+async function fallbackSweep(blocks,sets,raws,records,cells,{progress,cancelled}){const summaries=[],indices=new Map(records.map((r,i)=>[r.zone.zoneId,i]));let previous,passes=0;
+ for(let t=1;t<=100;){if(cancelled())throw Error('Estimation annulée.');const groups=await groupSimilarZones(blocks,sets,raws,{threshold:t/100,cancelled,priority:100}),labels=new Array(records.length);passes++;let covered=0,merged=0,largest=0,pointSum=0,spatialSum=0,minSpatial=1,minChosen=1,comparisons=0;for(const g of groups){const ref=indices.get(g.referenceZoneId);largest=Math.max(largest,g.members.length);if(g.members.length>1){covered+=g.members.length;merged+=g.members.length-1;}for(const s of g.similarities){const id=indices.get(s.zoneId);labels[id]=ref;if(id===ref)continue;const chosen=Math.min(s.fragment1,s.fragment2),spatial=Math.min(pointJaccard(cells[ref][0],cells[id][0]),pointJaccard(cells[ref][1],cells[id][1]));minChosen=Math.min(minChosen,chosen);spatialSum+=spatial;minSpatial=Math.min(minSpatial,spatial);pointSum+=chosen;comparisons++;}}
+  let upper=t;while(upper<100&&minChosen+1e-12>=(upper+1)/100)upper++;const same=Boolean(previous&&previous.every((v,i)=>v===labels[i])),agreement=previous?adjustedRand(previous,labels):1;
+  for(let level=t;level<=upper;level++)summaries.push({threshold:level,groups:groups.length,covered,merged,largest,pointMean:comparisons?pointSum/comparisons:0,spatialMean:comparisons?spatialSum/comparisons:0,minSpatial:comparisons?minSpatial:0,samePrevious:level>t||same,agreement:level>t?1:agreement});previous=labels;progress(.15+.85*upper/100,1,`Stabilité du recouvrement · ${upper}/100 seuils couverts`);t=upper+1;await tick();
+ }summaries.groupingPasses=passes;return summaries;
+}
+export async function estimateAutomaticOverlap(blocks,sets,raws,{progress=()=>{},cancelled=()=>false}={}){
+ if(cancelled())throw Error('Estimation annulée.');if(blocks.length<2)return {found:false,reason:'Au moins deux zones sont nécessaires.'};const preparation=groupingPreparation(sets,raws),cache=groupingResults(preparation,blocks);if(cache.automatic){progress(1,1,'Estimation réutilisée.');return cache.automatic;}
+ const records=blocks.map(zone=>({zone,points:cachedZonePoints(preparation,zone)})).sort((a,b)=>b.zone.score-a.zone.score||a.zone.zoneId-b.zone.zoneId);
+ progress(0,1,'Préparation unique des points…');await tick();if(cancelled())throw Error('Estimation annulée.');const input=sourcePoints(records,raws);
+ let combined=null;
+ if(hasNativeCompute()){const request=async full=>{const payload={op:'automaticOverlap',context:cache.context,points:input.points};if(full)payload.records=records.map(r=>({direction:r.zone.direction,points:r.points.map(p=>Array.from(p))}));return nativeOrFallback(payload,{cancelled,priority:100,progress:(n,t)=>{const ratio=n/Math.max(1,t);progress(ratio,1,ratio<.2?'Résolution et couverture spatiale C++…':`Stabilité C++ · ${Math.min(100,Math.floor((ratio-.2)/.8*100))}/100 seuils couverts`);}});};combined=await request(!cache.nativeReady);if(!combined&&cache.nativeReady)combined=await request(true);}
+
+ let native=combined,support;
+ if(combined){support={info:combined.geometry};}
+ else{support=cache.spatial??await spatialSupport(records,raws,{progress,cancelled},input);if(cancelled())throw Error('Estimation annulée.');cache.spatial=support;if(hasNativeCompute())native=await nativeOrFallback({op:'groupsSweep',context:cache.context,records:records.map((r,i)=>({direction:r.zone.direction,points:r.points.map(p=>Array.from(p)),cells:support.cells[i]}))},{cancelled,priority:100,progress:(n,t)=>progress(.15+.85*n/Math.max(1,t),1,`Stabilité du recouvrement · ${Math.min(100,Math.floor(100*n/Math.max(1,t)))}/100 seuils couverts`)});}
+ const summaries=native?.summaries??await fallbackSweep(blocks,sets,raws,records,support.cells,{progress,cancelled});if(native?.prepared)cache.nativeReady=true;if(cancelled())throw Error('Estimation annulée.');
+ if(summaries.length!==100||summaries.some((s,i)=>s.threshold!==i+1||!Number.isFinite(s.spatialMean)||s.groups<1||s.groups>blocks.length))throw Error('Analyse de stabilité incomplète.');
+ const result={...selectAutomaticOverlap(summaries,blocks.length),geometry:support.info,backend:native?'cpp':'javascript',evaluation:{engine:'plateau-exact-v2',groupingPasses:native?.groupingPasses??summaries.groupingPasses??100,skippedThresholds:100-(native?.groupingPasses??summaries.groupingPasses??100)}};const known=blocks.map(b=>b.mechanicalContact?.score).filter(Number.isFinite);result.geometricDiagnostics={known:known.length,total:blocks.length,mean:known.length?known.reduce((a,b)=>a+b,0)/known.length:null};cache.automatic=result;progress(1,1,'Estimation terminée.');return result;
+}

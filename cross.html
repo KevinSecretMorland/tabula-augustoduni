@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fr">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Correspondances croisées</title>
+ <link rel="stylesheet" href="style.css">
+ <link rel="stylesheet" href="cross.css?v=progress-eta">
+ <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body class="cross-page">
+ <header class="cross-header">
+  <h1>Correspondances croisées</h1>
+  <div class="cross-actions">
+   <button id="crossStart" class="primary" disabled>Commencer la mise en correspondance</button>
+   <button id="crossCancel" disabled>Annuler</button>
+   <button id="crossPause" disabled>Mettre en pause</button>
+   <button id="crossSave" disabled>Sauvegarder l’état</button>
+   <button id="crossLoad" disabled>Charger un état</button>
+   <input id="crossStateFile" type="file" accept=".json,application/json" hidden>
+   <button id="crossSettingsOpen">Paramètres</button>
+   <button id="crossReturn">Retour à l’atelier</button>
+  </div>
+ </header>
+ <div id="crossStatusBar">
+  <div class="cross-progress-meter">
+   <progress id="crossProgress" value="0" max="1" aria-label="Progression des comparaisons" aria-describedby="crossProgressSummary"></progress>
+   <span id="crossProgressSummary"></span>
+  </div>
+  <p id="crossStatus" role="status">Chargement du catalogue…</p>
+ </div>
+ <main class="cross-content">
+  <section class="cross-scene" aria-label="Scène des fragments">
+   <div class="cross-toolbar">
+    <h2>Scène 3D</h2>
+    <label class="cross-inline">Meilleures paires affichées <input id="crossPatchCount" type="number" min="1" max="10" value="10"></label>
+    <button id="crossFrame" disabled>Cadrer</button>
+    <button id="crossShowPatches" disabled>Tableau des patchs</button>
+   </div>
+   <div id="crossViewport"><p id="crossSceneStatus">Sélectionnez un score dans le tableau.</p></div>
+  </section>
+  <section class="cross-matrix" aria-label="Matrice de confiance globale">
+   <div class="cross-toolbar">
+    <h2>Indice de confiance globale <span class="cross-unit">/ 100</span></h2>
+    <label class="cross-inline">Ordre <select id="crossOrder">
+     <option value="catalog">Catalogue</option>
+     <option value="descending">Score décroissant</option>
+    </select></label>
+    <div class="cross-scale" aria-label="Rouge 0, vert 100"><span>0</span><i></i><span>100</span></div>
+   </div>
+   <div id="crossMatrix" tabindex="0" role="region" aria-label="Matrice défilante, source en lignes et cible en colonnes"><div id="crossMatrixBody"></div></div>
+   <div id="crossRankbar" class="cross-toolbar" hidden>
+    <button id="crossRankPrevious" aria-label="Paire précédente">←</button>
+    <label class="cross-inline">Paires classées <select id="crossRank" aria-label="Paires classées de la meilleure à la moins bien notée"></select></label>
+    <button id="crossRankNext" aria-label="Paire suivante">→</button>
+    <span id="crossRankCount"></span>
+   </div>
+  </section>
+ </main>
+ <dialog id="crossConfirm" class="cross-dialog">
+  <form method="dialog">
+   <h2>Lancer les correspondances croisées ?</h2>
+   <p id="crossConfirmText"></p>
+   <p>Vérifiez les paramètres de l’atelier, des correspondances et de la cohérence avant de commencer.</p>
+   <div class="cross-actions"><button value="cancel" autofocus>Annuler</button><button class="primary" value="start">Commencer</button></div>
+  </form>
+ </dialog>
+ <dialog id="crossSettings" class="cross-dialog">
+  <div class="cross-dialog-title"><h2>Paramètres des correspondances croisées</h2><button id="crossSettingsClose">Fermer</button></div>
+  <p id="crossSettingsError" role="alert"></p>
+  <form id="crossSettingsForm">
+   <fieldset>
+    <legend>Atelier</legend>
+    <p class="cross-help">Les coupes sont calculées dans le repère Z d’origine de chaque fragment. Le nombre de coupes dépend du nuage et la bande est centrée sur sa couche médiane.</p>
+    <div class="cross-fields">
+     <label>Points par cercle<input name="neighborhood" type="number" min="3" step="1" value="7" required></label>
+     <label><span><input name="autoCircle" type="checkbox" checked> Adapter automatiquement les points par cercle</span></label>
+     <label>Espacement des cercles<input name="stride" type="number" min="1" step="1" value="1" required></label>
+     <label>Résolutions · pas spatial<input name="resolutions" type="text" value="0" required></label>
+     <label>Largeur sur Z · couches<input name="width" type="number" min="1" step="1" value="5" required></label>
+     <label>Taille des points dans la scène<input name="pointSize" type="number" min="0.1" max="20" step="0.1" value="2" required></label>
+     <label>Écartement des coupes à l’écran<input name="gap" type="number" min="0" step="any" value="0" required></label>
+    </div>
+   </fieldset>
+   <fieldset>
+    <legend>Correspondance</legend>
+    <div class="cross-fields">
+     <label>Méthode de complémentarité<select name="method"></select></label>
+     <label>Candidats par patch<input name="candidates" type="number" min="1" max="10" step="1" value="1" required></label>
+     <div class="cross-characteristics">
+      <label><input name="useLocal" type="checkbox" checked> Courbures locales</label>
+      <label><input name="usePatch" type="checkbox" checked> Courbures des patchs</label>
+      <label><input name="useNormals" type="checkbox" checked> Normales</label>
+     </div>
+     <label>Courbures locales<select name="metricLocal"></select></label>
+     <label>Courbures des patchs<select name="metricPatch"></select></label>
+     <label>Normales<select name="metricNormals"></select></label>
+     <label>Courbure locale minimale<input name="minLocal" type="number" min="0" step="any" value="0" required></label>
+     <label>Courbure de patch minimale<input name="minPatch" type="number" min="0" step="any" value="0" required></label>
+     <label>Écart transversal minimal · %<input name="minBend" type="number" min="0" max="100" step="any" value="2" required></label>
+    </div>
+    <div class="cross-file">
+     <button type="button" id="crossGTLoad">Charger la base GT</button><button type="button" id="crossGTClear" disabled>Retirer</button>
+     <input type="file" accept=".json,application/json" id="crossGTFile" hidden>
+     <p id="crossGTStatus" role="status">Aucune base GT chargée.</p>
+    </div>
+    <div class="cross-fields">
+     <label><span><input name="useGT" type="checkbox"> Utiliser le classifieur GT</span></label>
+     <label><span><input name="excludeGT" type="checkbox" checked> Exclure les fragments communs avec la paire étudiée</span></label>
+     <label>Voisins du classifieur<input name="neighbors" type="number" min="1" max="50" value="15" required></label>
+     <label><span><input name="gpu" type="checkbox" checked> Autoriser Metal pour les prédictions GT</span></label>
+    </div>
+   </fieldset>
+   <fieldset>
+    <legend>Cohérence</legend>
+    <p class="cross-help">Le seuil de recouvrement est estimé pour chaque paire lorsque le regroupement est activé.</p>
+    <div class="cross-fields">
+     <label>Qualité minimale d’une paire · %<input name="minQuality" type="number" min="0" max="100" step="any" value="70" required></label>
+     <label>Paires consécutives minimum<input name="minSize" type="number" min="3" step="1" value="5" required></label>
+     <label>Tolérance de contact · unités source<input name="tolerance" type="number" min="0.000001" step="any" value="0.1" required></label>
+     <label>Ordre des zones<select name="order"></select></label>
+     <label><span><input name="group" type="checkbox" checked> Regrouper les zones semblables</span></label>
+     <label>Premières zones ou groupes à comparer<input name="zones" type="number" min="1" max="100" step="1" value="30" required></label>
+     <label>Paires de patchs à évaluer au maximum<input name="patchPairs" type="number" min="1" max="10000" step="1" value="1200" required></label>
+    </div>
+    <div class="cross-file">
+     <button type="button" id="crossWeightsLoad">Charger des poids</button><button type="button" id="crossWeightsClear">Rétablir les poids par défaut</button>
+     <input type="file" accept=".json,application/json" id="crossWeightsFile" hidden>
+     <p id="crossWeightsStatus" role="status"></p>
+    </div>
+    <div id="crossWeights" class="cross-fields"></div>
+    <fieldset id="crossPriorities"><legend>Ordre des priorités</legend><div class="cross-fields"></div></fieldset>
+   </fieldset>
+  </form>
+ </dialog>
+ <dialog id="crossPatchDialog" class="cross-dialog">
+  <div class="cross-dialog-title"><h2>Patchs source et cible</h2><button id="crossPatchClose">Fermer</button></div>
+  <p id="crossPatchStatus" role="status"></p>
+  <div class="cross-patch-table"><table>
+   <thead><tr><th>Rang</th><th>Patch source</th><th>Couche source</th><th>Patch cible</th><th>Couche cible</th><th>Indice / 100</th><th>Compatibilité géométrique</th></tr></thead>
+   <tbody id="crossPatchRows"></tbody>
+  </table></div>
+ </dialog>
+ <script type="module" src="cross.js?v=source-z"></script>
+</body>
+</html>
