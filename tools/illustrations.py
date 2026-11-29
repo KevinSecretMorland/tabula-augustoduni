@@ -20,7 +20,7 @@ def figure(title, subtitle):
     return fig
 
 
-def style(axis, title, xlabel="X · unité synthétique", ylabel="Y · unité synthétique"):
+def style(axis, title, xlabel="X · synthetic units", ylabel="Y · synthetic units"):
     axis.set_facecolor(PANEL)
     axis.set_title(title, loc="left", color=INK, fontsize=12, pad=12)
     axis.set_xlabel(xlabel, color=MUTED, fontsize=9)
@@ -37,9 +37,9 @@ def save(fig, filename, note):
     plt.close(fig)
 
 
-fig = figure("Du nuage 3D au profil 2D+", "Coupes successives et analyse locale d’un bord")
+fig = figure("From a 3D point cloud to 2D+ profiles", "Successive slices and local edge geometry")
 ax = fig.add_axes([0.075, 0.18, 0.41, 0.57], projection="3d")
-style(ax, "Nuage coloré par couche", "X", "Y")
+style(ax, "Point cloud coloured by layer", "X", "Y")
 ax.set_zlabel("Z", color=MUTED, fontsize=9)
 for dimension in (ax.xaxis, ax.yaxis, ax.zaxis):
     dimension.set_pane_color((0.1, 0.15, 0.16, 1))
@@ -50,26 +50,26 @@ ax.set_box_aspect([1, 1, 0.58])
 ax.view_init(24, -59)
 
 ax = fig.add_axes([0.57, 0.19, 0.38, 0.56])
-style(ax, "Superposition de cinq profils XY")
+style(ax, "Five overlaid XY profiles")
 for layer in range(-2, 3):
     xy = np.array(contour(-1, layer * 0.5))[:91, :2]
     ax.plot(*xy.T, color=plt.cm.turbo_r((layer + 2) / 4), alpha=0.78, linewidth=1.5)
 xy = np.array(contour(-1, 0))[29:48, :2]
-ax.scatter(*xy.T, color=INK, s=14, zorder=5, label="Voisinage illustré")
+ax.scatter(*xy.T, color=INK, s=14, zorder=5, label="Example neighbourhood")
 ax.legend(loc="upper left", frameon=False, labelcolor=INK, fontsize=8)
 ax.set_xlim(-6, 6)
-save(fig, "atelier-coupes.png", "Géométrie synthétique · cinq couches fictives pour illustrer le principe 2D+")
+save(fig, "atelier-coupes.png", "Synthetic geometry · five layers illustrate the 2D+ representation")
 
-fig = figure("Recherche de zones correspondantes", "Une paire de contours synthétiques et ses relations de voisinage")
+fig = figure("Matching regions along fragment edges", "Neighbouring matches along two synthetic outlines")
 ax = fig.add_axes([0.075, 0.19, 0.43, 0.56])
-style(ax, "Deux fragments séparés dans la vue")
+style(ax, "Two fragments shown apart")
 for side, color in [(-1, CYAN), (1, GOLD)]:
     xy = np.array(contour(side, 0))[:, :2]
     xy[:, 0] += side * 9
     ax.scatter(*xy.T, s=8, color=color, alpha=0.95)
     ax.scatter(*xy[26:68].T, s=17, color=color, edgecolors=INK, linewidths=0.4)
 ax = fig.add_axes([0.58, 0.19, 0.37, 0.56])
-style(ax, "Paires voisines le long du bord")
+style(ax, "Neighbouring pairs along the edges")
 a, b = [np.array(contour(s, 0))[26:68, :2] + [s * 4, 0] for s in (-1, 1)]
 ax.add_collection(LineCollection(list(zip(a[::4], b[::4])), colors=GRID, linewidths=1.1))
 for points, color in ((a, CYAN), (b, GOLD)):
@@ -77,4 +77,4 @@ for points, color in ((a, CYAN), (b, GOLD)):
     ax.scatter(*points.T, s=11, color=color, zorder=4)
 ax.set_xlim(-10, 10)
 ax.set_ylim(-9, 10)
-save(fig, "correspondances.png", "Paires tracées à titre explicatif · aucune prédiction ni mesure sur les scans archéologiques")
+save(fig, "correspondances.png", "Illustrative pairs drawn from synthetic geometry")

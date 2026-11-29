@@ -1,78 +1,78 @@
 # Tabula Augustoduni
 
-**Logiciel de recherche issu de la thèse de Kévin Secret-Morland.** Tabula Augustoduni a été développé dans le cadre de cette thèse pour étudier les fragments d’une tablette romaine provenant d’Augustodunum, aujourd’hui Autun. Le logiciel permet d’explorer leurs numérisations 3D, de mesurer la géométrie de leurs bords et de repérer les assemblages possibles.
+Tabula Augustoduni is a tool for exploring 3D scans of fragments from a Roman tablet found in Augustodunum, now Autun, France. It lets you inspect fragment edges, measure their geometry, and rank possible joins. The project grew out of doctoral work on the study and reconstruction of the tablet.
 
-![Écran d’accueil de Tabula Augustoduni](docs/images/accueil.png)
+![Tabula Augustoduni welcome screen](docs/images/accueil.png)
 
-## De la numérisation à l’hypothèse d’assemblage
+## From 3D scans to possible joins
 
-| Étape | Fonctionnalités |
+| Tool | What you can do |
 | --- | --- |
-| **Atelier 3D** | Importer des nuages de points, comparer deux fragments, sélectionner et colorer des coupes. Ajuster des cercles par la méthode de Pratt et visualiser les normales, les rayons et les courbures signées. |
-| **Patchs 2D+** | Décrire un bord sur plusieurs couches Z avec des courbures locales, des courbures de patchs et des normales. Régler le nombre de points par cercle et la largeur de la bande analysée. |
-| **Correspondances** | Comparer les signatures géométriques, visualiser les distances dans le Feature space 3D et regrouper les correspondances qui se suivent le long des bords. Classer les zones selon des critères pondérés. |
-| **Ground Truth** | Définir des régions d’intérêt, recaler deux fragments par ICP dans le plan XY, examiner les paires et leurs distances et corriger les étiquettes. Exporter les caractéristiques et les transformations pour l’apprentissage. |
-| **Correspondances croisées** | Comparer une collection de fragments, explorer la matrice des indices d’assemblage et afficher les meilleurs candidats d’une paire. Enregistrer un calcul et le reprendre. |
+| **3D workspace** | Import point clouds, compare two fragments, and select or colour slices. Fit circles using Pratt’s method and inspect normals, signed radii, and signed curvatures. |
+| **2D+ patches** | Describe an edge across several Z layers using local curvatures, patch curvatures, and normals. Set the number of points per circle and the number of layers in each patch. |
+| **Matching** | Compare geometric descriptors, explore distances in a 3D feature space, and group matches that follow the same sequence along both edges. Rank regions using weighted criteria. |
+| **Ground Truth** | Draw regions of interest, register two fragments with XY-constrained ICP, inspect point pairs and distances, and edit labels. Export geometric features and transforms for training. |
+| **Cross-matching** | Compare a collection of fragments, explore a matrix of assembly scores, and inspect the top candidates for any pair. Save a run and resume it later. |
 
-### Coupes et profils 2D+
+### Slices and 2D+ profiles
 
-![Illustration scientifique d’un nuage synthétique coloré par couche et de cinq profils XY superposés](docs/images/atelier-coupes.png)
+![A synthetic point cloud coloured by layer alongside five overlaid XY profiles](docs/images/atelier-coupes.png)
 
-### Continuité des correspondances
+### Neighbourhood consistency
 
-![Illustration scientifique de liens entre des positions voisines le long de deux contours synthétiques](docs/images/correspondances.png)
+![Links between neighbouring positions along two synthetic fragment outlines](docs/images/correspondances.png)
 
-Les deux figures utilisent des géométries synthétiques. Les indices de compatibilité et d’assemblage servent à classer des hypothèses que l’on peut ensuite examiner dans la scène 3D.
+Both figures use synthetic geometry. Compatibility and assembly scores rank candidate joins for inspection in the 3D view.
 
-## Essayer le logiciel
+## Run Tabula
 
-### Navigateur
+### In a browser
 
-Il faut Python 3 et un navigateur récent avec WebGL. Le serveur écoute uniquement sur l’ordinateur local.
+You need Python 3 and a recent browser with WebGL. The server runs locally.
 
 ```sh
 python3 server.py
 ```
 
-Ouvrir `http://127.0.0.1:8766`, cliquer sur **Entrer**, puis sur **Importer un dossier**. Les formats pris en charge comprennent MATLAB v5, XYZ, TXT, CSV, PTS et les triplets BIN Float64.
+Open `http://127.0.0.1:8766`, select **Entrer** (Enter), then **Importer un dossier** (Import a folder). Tabula accepts MATLAB v5, XYZ, TXT, CSV, PTS, and BIN files containing Float64 XYZ triplets.
 
-Pour essayer le logiciel avec deux nuages synthétiques, les générer localement avant l’import.
+To try Tabula with two synthetic point clouds, generate them locally before importing.
 
 ```sh
 python3 tools/demo.py
 ```
 
-1. Importer le dossier `demo-output` et charger un nuage par fragment dans l’Atelier.
-2. Choisir des coupes Z et utiliser **Ajuster les cercles de Pratt** pour inspecter les courbures et les normales.
-3. Ouvrir **Correspondances**, calculer les distances et explorer les zones cohérentes.
+1. Import the `demo-output` folder and load one point cloud into each fragment slot.
+2. Select Z slices and use **Ajuster les cercles de Pratt** (Fit Pratt circles) to inspect curvatures and normals.
+3. Open **Correspondances** (Matching), calculate distances, and explore groups of consistent matches.
 
-### Application macOS
+### macOS
 
-Construction sur Mac Apple Silicon, macOS 13 ou ultérieur, avec les outils en ligne de commande de Xcode et Python 3.
+Build on an Apple Silicon Mac running macOS 13 or later, with the Xcode Command Line Tools and Python 3 installed.
 
 ```sh
 zsh macos/build.sh
 open Tabula.app
 ```
 
-La version native utilise Swift et WebKit pour l’interface de bureau, C++ pour certaines opérations de calcul et Metal pour les traitements compatibles. Le navigateur utilise les implémentations JavaScript disponibles.
+The desktop version uses Swift and WebKit for its interface, C++ for some numerical operations, and Metal for supported computations. The browser version uses the JavaScript implementations.
 
-## Vérification et structure du code
+## Code and tests
 
-- `app.js` et `cloud-viewer.js` pilotent l’Atelier, les coupes et les nuages.
-- `correspondence-analysis.js`, `neighborhood-blocks.js` et `cross-analysis.js` traitent les patchs et les correspondances.
-- `icp-analysis.js` et `gt-*.js` couvrent le recalage et la vérité terrain.
-- `macos/` contient l’application de bureau et les moteurs natifs.
-- `tools/` contient le générateur de démonstration et le script des figures. Ce dernier demande NumPy et Matplotlib.
+- `app.js` and `cloud-viewer.js` run the 3D workspace, slice controls, and point-cloud viewer.
+- `correspondence-analysis.js`, `neighborhood-blocks.js`, and `cross-analysis.js` handle patches and matching.
+- `icp-analysis.js` and `gt-*.js` handle registration and ground truth.
+- `macos/` contains the desktop application and native compute engines.
+- `tools/` contains the demo generator and the figure script. The figure script requires NumPy and Matplotlib.
 
-Lancer les tests JavaScript avec Node.js 22 ou ultérieur.
+Run the JavaScript tests with Node.js 22 or later.
 
 ```sh
 npm test
 ```
 
-## Données et crédits
+## Data and credits
 
-Les nuages archéologiques, leurs inventaires et les vérités terrain sont conservés séparément. Le dépôt contient le code, la documentation, les figures et le générateur synthétique. Les imports et les calculs s’effectuent localement.
+The archaeological point clouds, inventories, and ground-truth files are held separately. The repository contains the source code, documentation, figures, and a synthetic demo generator. All imports and computations run locally.
 
-L’écran d’accueil reprend les identités d’ImViA, de l’Université Bourgogne Europe et du musée Rolin / Le Panoptique d’Autun. Les notices des dépendances et les sources des logos sont documentées dans le dépôt. [Three.js](vendor/LICENSE-three.txt) · [Sources des logos](assets/SOURCES.md)
+The welcome screen displays the logos of ImViA, Université Bourgogne Europe, and Musée Rolin / Le Panoptique d’Autun. [Three.js licence](vendor/LICENSE-three.txt) · [Logo sources](assets/SOURCES.md)
